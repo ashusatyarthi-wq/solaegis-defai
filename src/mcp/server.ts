@@ -8,6 +8,7 @@ import { SolanaConnector } from "../connectors/solana.js";
 import { HyperliquidConnector } from "../connectors/hyperliquid.js";
 import { PythOracleConnector } from "../connectors/pyth.js";
 import { AudaceFiConnector } from "../connectors/audacefi.js";
+import { T3nConfidentialGuard } from "../connectors/t3n_guard.js";
 
 const server = new Server(
   {
@@ -26,6 +27,7 @@ const hyperliquid = new HyperliquidConnector();
 const pyth = new PythOracleConnector();
 const circuitBreaker = new CircuitBreaker();
 const audacefi = new AudaceFiConnector();
+const t3nGuard = new T3nConfidentialGuard();
 
 server.setRequestHandler(ListToolsRequestSchema, async () => {
   return {
@@ -157,6 +159,20 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
             takeProfitPrice: { type: "number", description: "Optional target price level" }
           },
           required: ["tokenInMainnet", "tokenOutMainnet", "amountHuman"]
+        }
+      },
+      {
+        name: "solaegis_t3n_compliance_check",
+        description: "Runs Terminal 3 Network (T3N) decentralized identity verification and zero-knowledge pre-trade compliance screening before autonomous execution.",
+        inputSchema: {
+          type: "object",
+          properties: {
+            agentDid: { type: "string", description: "T3N Decentralized Identifier (did:t3n:<40-hex>)" },
+            assetMint: { type: "string", description: "Target Solana asset mint address" },
+            sizeUsd: { type: "number", description: "Planned trade notional size in USD" },
+            jurisdiction: { type: "string", description: "Optional compliance jurisdiction (default: GLOBAL)" }
+          },
+          required: ["agentDid", "assetMint", "sizeUsd"]
         }
       }
     ]
@@ -377,6 +393,30 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
             )
           }
         ]
+      };
+    }
+
+    if (name === "solaegis_t3n_compliance_check") {
+      const result = t3nGuard.evaluatePreTradeCompliance({
+        agentDid: String(args?.agentDid || ""),
+        assetMint: String(args?.assetMint || ""),
+        sizeUsd: Number(args?.sizeUsd || 0),
+        jurisdiction: args?.jurisdiction ? String(args.jurisdiction) : "GLOBAL",
+      });
+      const audit = await t3nGuard.recordRiskAudit({
+        intentId: `mcp_${Date.now()}`,
+        assetMint: String(args?.assetMint || ""),
+        sizeUsd: Number(args?.sizeUsd || 0),
+        kellyFraction: 0.25,
+        approved: result.approved,
+      });
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify({ status: t3nGuard.getStatus(), compliance: result, audit }, null, 2),
+          },
+        ],
       };
     }
 
