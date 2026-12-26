@@ -1,20 +1,20 @@
 {
   "protocol": "SolAegis DeFAI Autonomous Sentinel",
   "version": "1.0.0",
-  "last_cycle_utc": "2026-12-26T00:51:10.222Z",
+  "last_cycle_utc": "2026-12-26T06:50:31.963Z",
   "status": "NOMINAL",
   "oracle": {
     "provider": "Pyth Network Hermes",
     "symbol": "SOL/USD",
     "price": 153.25,
     "confidence": 0.085,
-    "publish_time": 1798246270
+    "publish_time": 1798267832
   },
   "derivatives_market": {
     "provider": "Hyperliquid",
-    "mark_price": 61.411,
-    "funding_rate_8h": 0.0000125,
-    "volume_24h": 134938452.82786006
+    "mark_price": 59.787,
+    "funding_rate_8h": -0.0000203637,
+    "volume_24h": 147036644.75465992
   },
   "risk_guards": {
     "half_kelly_allocation_usd": 404.26,
